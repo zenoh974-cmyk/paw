@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <title>Suivi des tâches</title>
+    <link rel="icon" href="shadow.jpg">
+    <link rel="icon" type="image/png" href="shadow.jpg">
+    <script>
+    if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+    }
+</script>
+
+    <style>
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 40px 0;
+        }
+
+        .main-card {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 20px;
+            width: 1200px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        p {
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .form-box, .table-box {
+            background: #0f172a;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .form-box {
+            width: 280px;
+        }
+
+        input, select {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            font-size: 15px;
+            background: #1e293b;
+            color: white;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #f97316;
+            font-size: 16px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+            color: white;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background: #fb923c;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        table th, table td {
+            padding: 12px;
+            border-bottom: 1px solid #334155;
+            text-align: left;
+        }
+
+        table th {
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+
+        .table-box {
+            flex: 2;
+            height: 100%;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: none;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #ef4444;
+        }
+
+        .empty {
+            opacity: 0.6;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-card">
+    <h1>Suivi des tâches de l'équipe</h1>
+    <p>Organisez qui fait quoi et suivez l'avancement en un coup d’œil.</p>
+
+    <div class="container">
+        
+        <!-- FORMULAIRE -->
+        <div class="form-box">
+            <h3>Nouvelle tâche</h3>
+
+            <input id="prenom" type="text" placeholder="Prénom">
+            <input id="tache" type="text" placeholder="Tâche">
+
+            <select id="statut">
+                <option>À faire</option>
+                <option>En cours</option>
+                <option>Terminé</option>
+            </select>
+
+            <input id="avancement" type="text" placeholder="Avancement">
+
+            <button onclick="ajouterTache()">Ajouter une tâche</button>
+        </div>
+
+        <!-- TABLEAU -->
+        <div class="table-box">
+            <h3>Vue d'ensemble</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Prénom</th>
+                        <th>Tâche</th>
+                        <th>Statut</th>
+                        <th>Avancement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="liste">
+                    <tr id="emptyRow">
+                        <td colspan="5" class="empty">Aucune tâche pour le moment.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function ajouterTache() {
+    const prenom = document.getElementById("prenom").value;
+    const tache = document.getElementById("tache").value;
+    const statut = document.getElementById("statut").value;
+    const avancement = document.getElementById("avancement").value;
+
+    if (!prenom || !tache) {
+        alert("Prénom et tâche obligatoires !");
+        return;
+    }
+
+    let taches = JSON.parse(localStorage.getItem("taches")) || [];
+
+    taches.push({ prenom, tache, statut, avancement });
+
+    localStorage.setItem("taches", JSON.stringify(taches));
+
+    afficherTaches();
+
+    document.getElementById("prenom").value = "";
+    document.getElementById("tache").value = "";
+    document.getElementById("avancement").value = "";
+}
+
+function afficherTaches() {
+    const tableau = document.getElementById("liste");
+    tableau.innerHTML = "";
+
+    const taches = JSON.parse(localStorage.getItem("taches")) || [];
+
+    if (taches.length === 0) {
+        tableau.innerHTML = `<tr id="emptyRow"><td colspan="5" class="empty">Aucune tâche pour le moment.</td></tr>`;
+        return;
+    }
+
+    taches.forEach((t, index) => {
+        const ligne = document.createElement("tr");
+
+        ligne.innerHTML = `
+            <td>${t.prenom}</td>
+            <td>${t.tache}</td>
+
+            <td>
+                <select onchange="modifierStatut(${index}, this.value)">
+                    <option value="En cours" ${t.statut === "En cours" ? "selected" : ""}>En cours</option>
+                    <option value="Terminé" ${t.statut === "Terminé" ? "selected" : ""}>Terminé</option>
+                    <option value="En pause" ${t.statut === "En pause" ? "selected" : ""}>En pause</option>
+                </select>
+            </td>
+
+            <td>
+                <input type="text" value="${t.avancement}" 
+                onchange="modifierAvancement(${index}, this.value)" />
+            </td>
+
+            <td>
+                <button class="delete-btn" onclick="supprimer(${index})">Supprimer</button>
+            </td>
+        `;
+
+        tableau.appendChild(ligne);
+    });
+}
+
+function modifierStatut(index, nouveauStatut) {
+    let taches = JSON.parse(localStorage.getItem("taches")) || [];
+    taches[index].statut = nouveauStatut;
+    localStorage.setItem("taches", JSON.stringify(taches));
+}
+
+function modifierAvancement(index, nouvelAvancement) {
+    let taches = JSON.parse(localStorage.getItem("taches")) || [];
+    taches[index].avancement = nouvelAvancement;
+    localStorage.setItem("taches", JSON.stringify(taches));
+}
+
+
+afficherTaches();
+
+
+
+function supprimer(index) {
+    let taches = JSON.parse(localStorage.getItem("taches")) || [];
+
+    taches.splice(index, 1);
+
+    localStorage.setItem("taches", JSON.stringify(taches));
+
+    afficherTaches();
+}
+
+
+
+
+</script>
+
+</body>
+</html>
